@@ -22,6 +22,8 @@ Suelta un mapa `.osz` en la página y su storyboard se reproduce con la canción
 
 No se sube nada. El mapa se lee, se dibuja y se codifica en tu propio equipo.
 
+<p align="center"><b><a href="https://shirtep.github.io/storyreel/">▶ Abrir Storyreel en tu navegador</a></b></p>
+
 <p align="center"><a href="https://ko-fi.com/shirtep"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Apóyame en Ko-fi"></a></p>
 
 > [!NOTE]
@@ -40,13 +42,13 @@ No se sube nada. El mapa se lee, se dibuja y se codifica en tu propio equipo.
 | 📼 **Exportar a video** | MP4 (H.264, H.265, AV1) o WebM (VP9), de 64 px hasta el límite de tu tarjeta gráfica, de 24 a 120 fps, con el audio de la canción. |
 | 🎯 **Fotograma exacto** | Al exportar, cada fotograma se dibuja en su instante exacto, por pesado que sea el storyboard: el video nunca salta ni repite un fotograma. |
 | 🎞️ **Video incrustado** | Los mapas con video de intro o de fondo lo reproducen sincronizado, y también queda en el archivo exportado. |
-| 🔒 **100 % local** | Sin servidor, sin subidas, sin estadísticas. Abres `index.html` y funciona, incluso sin conexión. |
+| 🔒 **100 % local** | Tu mapa nunca sale de tu equipo: sin subidas, sin estadísticas. Si lo descargas, funciona también sin conexión. |
 | 🌐 **5 idiomas** | English, 日本語, 简体中文, 한국어 y Español. Es fácil añadir más. |
 
 ## Cómo usarlo
 
-1. **Descárgalo.** En esta página, pulsa **Code → Download ZIP** y descomprímelo, o `git clone https://github.com/Shirtep/storyreel`.
-2. **Abre `index.html`** en Chrome, Edge, Brave, Opera o Firefox. Deja las carpetas `locales/` y `vendor/` junto a él.
+1. **Ábrelo** en **[shirtep.github.io/storyreel](https://shirtep.github.io/storyreel/)** con Chrome, Edge, Brave, Opera o Firefox.
+2. **O úsalo sin conexión.** En esta página, pulsa **Code → Download ZIP** y descomprímelo, o `git clone https://github.com/Shirtep/storyreel`, y abre `index.html`. Deja las carpetas `locales/` y `vendor/` junto a él.
 3. **Abre un mapa.** Suelta un archivo `.osz` en la página, o pulsa **elige un archivo…**. Si el set tiene varias dificultades, Storyreel elige la más completa y puedes cambiarla en el menú **Dificultad**.
 4. **Reprodúcelo.** Pulsa **Reproducir** (o Enter). **← Inicio** (o Esc) te devuelve a la pantalla inicial, donde puedes continuar, cambiar de dificultad o abrir otro mapa.
 
@@ -116,7 +118,7 @@ La interfaz sigue el idioma de tu navegador, y el menú **Idioma** de la pantall
 
 Todo es HTML y JavaScript, sin paso de compilación:
 
-- **`index.html`** contiene la aplicación entera: un lector de ZIP pequeño, el parser de `.osu` / `.osb`, un renderizador WebGL 2 que dibuja miles de sprites por fotograma, el reloj que mantiene la imagen sincronizada con el audio, y el exportador.
+- **`index.html`** contiene la aplicación entera: un lector de ZIP pequeño, el parser de `.osu` / `.osb`, un renderizador WebGL 2 que dibuja miles de sprites por fotograma, el reloj que mantiene la imagen sincronizada con el audio (la canción se decodifica entera con Web Audio, así que saltar por la línea de tiempo sigue siendo exacto), y el exportador.
 - **`locales/`** tiene un archivo por idioma de la interfaz.
 - **`vendor/`** tiene [Mediabunny](https://github.com/Vanilagy/mediabunny), que escribe los archivos MP4 y WebM, y su codificador AAC. Ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

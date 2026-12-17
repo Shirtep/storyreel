@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Play osu! storyboards in your browser and export them as video at any resolution. Nothing is uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23181818'/%3E%3Cpath d='M6 4.5v7l5.5-3.5z' fill='%23e7ed67'/%3E%3C/svg%3E">
 <title>Storyreel · osu! storyboard player</title>
 <style>
 :root{--ink:#181818;--panel:#222;--line:#3a3a3a;--lime:#e7ed67;--text:#f1f1ea;--dim:#a3a39a;--mono:ui-monospace,"Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace}
@@ -416,20 +418,32 @@ function render(t,live,wait){
 }
 
 /* ---------- Clock: the audio leads, interpolated between reads; before and after the audio it runs on its own ---------- */
-const tag=new Audio();tag.preload="auto";tag.volume=.7;
-let au=tag;
-/* Fallback when <audio> can't open the file: Web Audio behind the same interface */
+/* The song is decoded whole and played with Web Audio: seeking is sample-exact. An <audio> element can land
+   hundreds of ms away from the requested time in VBR MP3s while reporting that time, so it is only a fallback. */
+const tag=new Audio();tag.preload="auto";
+let au=tag,vol=.7;
 async function webAudio(blob){
-  const ax=new(window.AudioContext||window.webkitAudioContext)(),buf=await ax.decodeAudioData(await blob.arrayBuffer());
-  const g=ax.createGain();g.connect(ax.destination);g.gain.value=tag.volume;
-  let src=null,at=0,t0=0;
-  const pos=()=>src?Math.min(buf.duration,at+Math.max(0,ax.currentTime-t0)):at;
+  const AC=window.AudioContext||window.webkitAudioContext;let ax;
+  try{ax=new AC({sampleRate:48000})}catch{ax=new AC()} // the export's rate, so it can reuse the buffer
+  if(navigator.audioSession)navigator.audioSession.type="playback"; // iOS would otherwise obey the mute switch
+  let buf;try{buf=await ax.decodeAudioData(await blob.arrayBuffer())}catch(e){ax.close();throw e}
+  const g=ax.createGain();g.connect(ax.destination);g.gain.value=vol;
+  let src=null,at=0,t0=0,want=false,pend=null;
+  /* Context time of the sample leaving the speakers now: the graph runs ahead of them by the output latency */
+  const heard=()=>{
+    const c=ax.currentTime,o=ax.getOutputTimestamp?.();
+    if(o?.performanceTime>0){const x=o.contextTime+(performance.now()-o.performanceTime)/1000;if(x<=c+.05&&x>=c-.5)return x}
+    return c-Math.min(.5,(ax.baseLatency||0)+(ax.outputLatency||0));
+  };
+  const pos=()=>src?Math.min(buf.duration,at+Math.max(0,heard()-t0)):at;
   const stop=()=>{if(src){at=pos();src.onended=null;src.stop();src=null}};
-  const go=()=>{src=ax.createBufferSource();src.buffer=buf;src.connect(g);t0=ax.currentTime;src.start(0,at);
+  const go=()=>{src=ax.createBufferSource();src.buffer=buf;src.connect(g);t0=ax.currentTime;src.start(t0,at);
     src.onended=()=>{src=null;at=buf.duration;ended()}};
-  return{duration:buf.duration,get paused(){return!src},get currentTime(){return pos()},
-    set currentTime(t){const on=!!src;stop();at=t;if(on)go()},
-    async play(){await ax.resume();if(!src){if(at>=buf.duration)at=0;go()}},pause:stop,
+  return{buf,duration:buf.duration,get paused(){return!src},get currentTime(){return pos()},
+    set currentTime(t){const on=!!src;stop();at=Math.max(0,Math.min(buf.duration,t));if(on)go()},
+    play(){want=true;return pend||=ax.resume().then(()=>{pend=null;if(want&&!src){if(at>=buf.duration)at=0;go()}},e=>{pend=null;throw e})},
+    pause(){want=false;stop()},
+    unlock(){ax.resume().catch(()=>{})}, // called from a click or key press, where browsers allow sound to start
     get volume(){return g.gain.value},set volume(v){g.gain.value=v},close(){stop();ax.close()}};
 }
 const ended=()=>{audioDone=true};
@@ -450,6 +464,7 @@ function go(){baseP=performance.now()}
 function setPlay(p){
   if(p&&!playing&&base>=sb.t1-50)seek(sb.t0);
   if(!p&&playing)now();
+  if(p)au.unlock?.();
   playing=p;$("play").textContent=p?"❚❚":"▶";p&&!stalled?go():hold();
 }
 function syncVideo(t){
@@ -517,9 +532,13 @@ async function open(blob,pick){
     const aName=field(osu,"AudioFilename"),ab=await z.get(aName,aName.endsWith(".ogg")?"audio/ogg":"audio/mpeg");
     if(!ab)fail("errNoAudio");
     s.audio=ab;au.pause();au.close?.();au=tag;
-    const okAudio=await new Promise(r=>{tag.onloadedmetadata=()=>r(true);tag.onerror=()=>r(false);setTimeout(()=>r(false),8000);URL.revokeObjectURL(tag.src);tag.src=URL.createObjectURL(ab)});
-    if(!okAudio){busy="decodingAudio";homeView();
-      try{au=await webAudio(ab)}catch(e){fail("errAudio",{msg:tag.error?.message||e.message})}}
+    if(tag.src){URL.revokeObjectURL(tag.src);tag.removeAttribute("src");tag.load()}
+    busy="decodingAudio";homeView();
+    try{au=await webAudio(ab)}catch(e){ // the browser can't decode it whole: try the <audio> element
+      const ok=await new Promise(r=>{tag.onloadedmetadata=()=>r(true);tag.onerror=()=>r(false);setTimeout(()=>r(false),8000);tag.src=URL.createObjectURL(ab)});
+      if(!ok)fail("errAudio",{msg:tag.error?.message||e.message});
+      tag.volume=vol;
+    }
     s.aud=au.duration*1000;span(s);base=s.t0;
     if(s.video&&z.has(s.video.file)){
       const v=s.video,el=v.el=document.createElement("video");el.muted=true;el.playsInline=true;el.preload="auto";
@@ -661,7 +680,8 @@ async function exportVideo(o){
     out.addVideoTrack(vs,{frameRate:o.fps});
     let as=null,pcm=null,ai=0;const SR=48000,aN=Math.round(N*sec*SR),a0=Math.round(o.a/1000*SR);
     if(o.sound){
-      say(P,"decodingAudio");pcm=await new OfflineAudioContext(2,1,SR).decodeAudioData(await sb.audio.arrayBuffer());
+      pcm=au.buf?.sampleRate===SR?au.buf:null; // the playback buffer, already decoded
+      if(!pcm){say(P,"decodingAudio");pcm=await new OfflineAudioContext(2,1,SR).decodeAudioData(await sb.audio.arrayBuffer())}
       const ch=Math.min(2,pcm.numberOfChannels),q={numberOfChannels:ch,sampleRate:SR,bitrate:o.box==="mp4"?256e3:192e3};
       if(o.box==="mp4"&&!await M.canEncodeAudio("aac",q))MediabunnyAacEncoder.registerAacEncoder(); // Chrome on Linux and Firefox ship no AAC encoder
       as=new M.AudioBufferSource({codec:o.box==="mp4"?"aac":"opus",bitrate:q.bitrate});out.addAudioTrack(as);
@@ -716,7 +736,7 @@ addEventListener("beforeunload",e=>{if(sb?.manual)e.preventDefault()});
 $("run").onclick=start;$("play").onclick=()=>setPlay(!playing);cv.onclick=()=>{if(sb?.started&&!sb.manual)setPlay(!playing)};
 $("codeb").onclick=toggleCode;$("full").onclick=fullS;
 $("seek").oninput=e=>{drag=true;seek(+e.target.value)};$("seek").onchange=()=>{drag=false};
-$("vol").oninput=e=>au.volume=+e.target.value;
+$("vol").oninput=e=>{vol=+e.target.value;au.volume=vol};
 $("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)open(f)};
 tag.onended=ended;
 addEventListener("pointermove",wake);addEventListener("pointerdown",wake);addEventListener("resize",size);
@@ -741,8 +761,9 @@ $("kofi").href=$("pkofi").href=DONATE;$("src").href=REPO;
 setLang(pickLang());
 if(!gl){$("drop").hidden=true;showErr(new UErr("errWebGL"))}
 else{initGL();size();requestAnimationFrame(loop);
-  const u=new URLSearchParams(location.search).get("osz");
-  if(location.protocol.startsWith("http"))fetch(u||DEFAULT_MAP).then(r=>r.ok?r.blob():null).then(b=>{if(b&&b.size>1000&&!sb)open(b)}).catch(()=>{});
+  /* ?osz=<url> opens that map; served from this machine, a map.osz next to the page opens by itself */
+  const u=new URLSearchParams(location.search).get("osz")||(/^(localhost|127\.|\[::1\]$)/.test(location.hostname)?DEFAULT_MAP:"");
+  if(u&&location.protocol.startsWith("http"))fetch(u).then(r=>r.ok?r.blob():null).then(b=>{if(b&&b.size>1000&&!sb)open(b)}).catch(()=>{});
 }
 </script>
 </body>

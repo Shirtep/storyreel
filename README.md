@@ -22,6 +22,8 @@ Drop a `.osz` beatmap on the page and its storyboard plays with the song: sprite
 
 Nothing is uploaded. The beatmap is read, drawn and encoded on your own computer.
 
+<p align="center"><b><a href="https://shirtep.github.io/storyreel/">▶ Open Storyreel in your browser</a></b></p>
+
 <p align="center"><a href="https://ko-fi.com/shirtep"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi"></a></p>
 
 > [!NOTE]
@@ -40,13 +42,13 @@ Nothing is uploaded. The beatmap is read, drawn and encoded on your own computer
 | 📼 **Export to video** | MP4 (H.264, H.265, AV1) or WebM (VP9), any size from 64 px to your GPU's limit, 24 to 120 fps, with the song's audio. |
 | 🎯 **Frame-exact** | Exporting draws every frame at its exact time, however heavy the storyboard, so the video never drops or repeats a frame. |
 | 🎞️ **Embedded video** | Beatmaps with an intro or background video play it in sync, and it ends up in the exported file too. |
-| 🔒 **100% local** | No server, no uploads, no analytics. Open `index.html` and it works, even offline. |
+| 🔒 **100% local** | Your beatmap never leaves your computer: no uploads, no analytics. Download it and it works offline too. |
 | 🌐 **5 languages** | English, 日本語, 简体中文, 한국어 and Español. More are easy to add. |
 
 ## How to use
 
-1. **Get it.** On this page, click **Code → Download ZIP** and unzip it, or `git clone https://github.com/Shirtep/storyreel`.
-2. **Open `index.html`** in Chrome, Edge, Brave, Opera or Firefox. Keep the `locales/` and `vendor/` folders next to it.
+1. **Open it** at **[shirtep.github.io/storyreel](https://shirtep.github.io/storyreel/)** in Chrome, Edge, Brave, Opera or Firefox.
+2. **Or use it offline.** On this page, click **Code → Download ZIP** and unzip it, or `git clone https://github.com/Shirtep/storyreel`, then open `index.html`. Keep the `locales/` and `vendor/` folders next to it.
 3. **Open a beatmap.** Drop a `.osz` file on the page, or click **browse files…**. If the set has several difficulties, Storyreel picks the most complete one, and you can switch with the **Difficulty** menu.
 4. **Play.** Press **Play** (or Enter). **← Home** (or Esc) takes you back to the start screen, where you can resume, change difficulty or open another beatmap.
 
@@ -116,7 +118,7 @@ The interface follows your browser's language, and the **Language** menu on the 
 
 Everything is plain HTML and JavaScript, with no build step:
 
-- **`index.html`** holds the whole app: a small ZIP reader, the `.osu` / `.osb` parser, a WebGL 2 renderer that draws thousands of sprites per frame, the clock that keeps the picture in sync with the audio, and the exporter.
+- **`index.html`** holds the whole app: a small ZIP reader, the `.osu` / `.osb` parser, a WebGL 2 renderer that draws thousands of sprites per frame, the clock that keeps the picture in sync with the audio (the song is decoded whole with Web Audio, so jumping around the timeline stays exact), and the exporter.
 - **`locales/`** holds one file per interface language.
 - **`vendor/`** holds [Mediabunny](https://github.com/Vanilagy/mediabunny), which writes the MP4 and WebM files, and its AAC encoder. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
