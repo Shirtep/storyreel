@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# Third-party builds: kept out of diffs and of GitHub's language stats.
+vendor/** -diff linguist-vendored

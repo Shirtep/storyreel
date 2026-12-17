@@ -1,0 +1,21 @@
+# This folder also holds test beatmaps (.osz) that belong to their mappers and artists.
+# To be safe, everything is ignored and only what is listed here gets published.
+/*
+!/.gitignore
+!/.gitattributes
+!/.github/
+!/index.html
+!/locales/
+!/vendor/
+!/docs/
+!/README.md
+!/README.es.md
+!/LICENSE
+!/THIRD_PARTY_NOTICES.md
+
+# Never publish beatmaps or exported videos, wherever they are
+*.osz
+*.osu
+*.osb
+*.mp4
+*.webm
